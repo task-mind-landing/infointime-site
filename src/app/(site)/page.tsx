@@ -1,6 +1,6 @@
 import Link from "next/link";
 import HeroCarousel from "@/components/HeroCarousel";
-import { slidesDaHome } from "@/components/BannersHome";
+import { slidesDaHome, SSDS } from "@/components/BannersHome";
 import ProductCard from "@/components/ProductCard";
 import SecaoTitulo from "@/components/SecaoTitulo";
 import Revelar from "@/components/Revelar";
@@ -20,6 +20,7 @@ import {
   buscarProdutos,
   categoriaBonita,
   getBannersAtivos,
+  produtosPorCodigo,
   getCategorias,
   getDestaques,
   linkWhatsApp,
@@ -37,8 +38,9 @@ const VANTAGENS = [
 ];
 
 export default async function Home() {
-  const [banners, destaques, categorias, tintas] = await Promise.all([
+  const [banners, ssds, destaques, categorias, tintas] = await Promise.all([
     getBannersAtivos(),
+    produtosPorCodigo(SSDS.map((s) => s.codigo)),
     getDestaques(12),
     getCategorias(),
     buscarProdutos({ categoria: "TINTAS", porPagina: 6 }),
@@ -47,7 +49,7 @@ export default async function Home() {
 
   return (
     <>
-      <HeroCarousel slides={slidesDaHome(banners)} />
+      <HeroCarousel slides={slidesDaHome(banners, new Map(ssds.map((p) => [p.codigo, Number(p.preco)])))} />
 
       <div className="mx-auto max-w-7xl px-4">
         <Revelar>
