@@ -10,7 +10,7 @@ import { ENDPOINT_METRICAS, alturaPagina, emIframe, type EventoMetrica } from "@
 // - visita (sessao): termina depois de 30 min sem atividade.
 // - tempo: so conta com a aba visivel e alguem mexendo nos ultimos 60 s (ate 30 min por pagina).
 // - cliques: links e botoes. Para dar nome melhor a um clique, use data-metrica="tipo:nome"
-//   (ex.: data-metrica="banner:Black Friday") e, para a secao, data-secao="Nome".
+//   (ex.: data-metrica="banner:SSD 120GB") e, para a secao, data-secao="Nome".
 //   Todo clique (mesmo fora de links) guarda a posicao na pagina para o mapa de cliques.
 // - Dentro de iframe (o proprio mapa de cliques do portal) nada e contado.
 
