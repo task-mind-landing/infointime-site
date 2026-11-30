@@ -5,7 +5,7 @@ import { IconeSeta, IconeSetaEsq } from "./Icones";
 
 export type Slide = { id: string; nome: string; conteudo: ReactNode };
 
-// Carrossel do topo da home. Cada slide ja vem pronto do servidor (os 3 banners
+// Carrossel do topo da home. Cada slide ja vem pronto do servidor (os banners
 // fixos em BannersHome.tsx e os que a loja sobe no painel /admin).
 export default function HeroCarousel({ slides }: { slides: Slide[] }) {
   const trilho = useRef<HTMLDivElement>(null);

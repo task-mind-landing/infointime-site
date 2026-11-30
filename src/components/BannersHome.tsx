@@ -5,7 +5,7 @@ import { IconeCaixa, IconeCaminhao, IconeTelefone, IconeWhatsApp } from "./Icone
 import { type Banner } from "@/lib/site";
 import { escolherLoja } from "@/lib/lojas";
 
-// Os 3 banners fixos do topo da home. As fotos ficam em /public/banners (fotos do
+// Os banners fixos do topo da home: os 3 SSDs do Natal e os 3 da loja. As fotos ficam em /public/banners (fotos do
 // catalogo recortadas; processador, notebook e impressora laser sao desenhos, porque
 // o catalogo nao tem foto deles). A loja ainda pode subir banners de imagem no /admin:
 // eles entram depois destes.
@@ -233,65 +233,81 @@ function SlideEntrega() {
   );
 }
 
-// Black Friday: as 3 cadeiras em promocao, 15% a vista. Fotos enviadas pela loja.
-function SlideBlackFriday() {
-  const cadeiras = [
-    { src: "/banners/cadeira-escritorio.webp", nome: "Cadeira de escritório", detalhe: "Tela mesh", giro: "lg:rotate-[-4deg] lg:translate-y-6" },
-    { src: "/banners/cadeira-gamer-mymax.webp", nome: "Cadeira gamer Mymax MX7", detalhe: "Com almofadas", giro: "lg:-translate-y-4 lg:scale-110" },
-    { src: "/banners/cadeira-gamer-tecido.webp", nome: "Cadeira gamer", detalhe: "Em tecido", giro: "lg:rotate-[4deg] lg:translate-y-6" },
-  ];
+// Natal: um banner para cada SSD MasterDrive Plus (120, 240 e 480GB). O destaque e o
+// espaco e a garantia de 3 anos; o Natal aparece so no selo e na neve parada do fundo.
+// O banner inteiro leva para a pagina do produto. Fotos do catalogo, recortadas.
+const SSDS = [
+  { codigo: "15474", gb: "120", frase: "Seu computador ligando em segundos.", foto: "/banners/ssd-masterdrive-120gb.webp" },
+  { codigo: "15392", gb: "240", frase: "Velocidade com espaço para o sistema e os programas.", foto: "/banners/ssd-masterdrive-240gb.webp" },
+  { codigo: "15477", gb: "480", frase: "Espaço de sobra para jogos, fotos e arquivos.", foto: "/banners/ssd-masterdrive-480gb.webp" },
+];
+
+// Neve parada e bem apagada: alguns pontos brancos espalhados, sem animacao.
+const NEVE = [
+  "left-[4%] top-[12%] size-1.5", "left-[13%] top-[78%] size-1", "left-[27%] top-[6%] size-1", "left-[39%] top-[88%] size-1.5",
+  "left-[48%] top-[16%] size-1", "left-[57%] top-[70%] size-1", "left-[66%] top-[8%] size-1.5", "left-[76%] top-[84%] size-1",
+  "left-[88%] top-[14%] size-1", "left-[95%] top-[58%] size-1.5",
+];
+
+function SlideSsd({ ssd }: { ssd: (typeof SSDS)[number] }) {
+  const nome = `SSD MasterDrive Plus ${ssd.gb}GB`;
   return (
-    <div
-      className={`bg-[#05070d] text-white ${SLIDE} bg-[radial-gradient(40rem_26rem_at_80%_10%,rgb(224_43_32/0.35),transparent_60%),radial-gradient(30rem_22rem_at_0%_100%,rgb(255_198_26/0.16),transparent_60%),radial-gradient(36rem_20rem_at_50%_120%,rgb(12_77_162/0.55),transparent_60%)]`}>
-      <div className={`${MIOLO} grid content-center items-center gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-10`}>
-        <div className="relative z-10">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.2em] ring-1 ring-white/20 sm:text-sm">
-            <span className="size-2 animate-pulse rounded-full bg-vermelho" />
-            Black Friday
+    <Link
+      href={`/produtos/${ssd.codigo}`}
+      data-metrica={`banner:SSD ${ssd.gb}GB`}
+      aria-label={`${nome}, 3 anos de garantia. Ver o produto`}
+      className={`fundo-marca block text-white ${SLIDE}`}>
+      <div className="absolute inset-0 bg-[radial-gradient(34rem_24rem_at_78%_45%,rgb(224_43_32/0.38),transparent_65%)]" aria-hidden>
+        {NEVE.map((n) => (
+          <span key={n} className={`absolute rounded-full bg-white/35 ${n}`} />
+        ))}
+      </div>
+      <div className={`${MIOLO} relative grid grid-cols-[1.2fr_1fr] content-center items-center gap-x-4 gap-y-4 lg:grid-cols-[1.1fr_1fr] lg:gap-x-12 lg:gap-y-6`}>
+        <div className="col-span-2 lg:col-span-1">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] ring-1 ring-white/20 sm:text-sm">
+            <svg viewBox="0 0 24 24" className="size-3.5 fill-amarelo" aria-hidden>
+              <path d="m12 2 2.6 6.6 7 .5-5.4 4.5 1.7 6.9L12 16.8l-5.9 3.7 1.7-6.9L2.4 9.1l7-.5L12 2Z" />
+            </svg>
+            Natal Info In Time
           </span>
-          <h2 className="mt-3 text-[32px] font-extrabold leading-[1.02] sm:mt-4 sm:text-5xl lg:mt-5 lg:text-[60px]">
-            Cadeiras com <span className="text-amarelo">15% OFF</span> à vista
-          </h2>
-          <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/75 sm:mt-3 sm:text-lg lg:mt-5">
-            Conforto para trabalhar, estudar e jogar. Desconto no pagamento à vista, enquanto durar o estoque.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-4 sm:mt-5 lg:mt-8">
-            <a
-              {...escolherLoja("Olá! Quero saber das cadeiras da Black Friday com 15% à vista.")}
-              className="button button--lg button--danger"
-            >
-              <IconeWhatsApp /> Quero a minha
-            </a>
-            <span className="hidden items-baseline gap-1 font-extrabold sm:flex" aria-hidden>
-              <span className="text-5xl leading-none text-amarelo">15%</span>
-              <span className="text-sm uppercase leading-tight text-white/70">
-                de desconto
-                <br />à vista
-              </span>
+          <h2 className="mt-3 font-extrabold lg:mt-4">
+            <span className="block text-base uppercase tracking-wider text-white/75 sm:text-xl">SSD MasterDrive Plus</span>
+            <span className="mt-1 block text-[84px] leading-[0.9] text-amarelo sm:text-[92px] lg:text-[132px]">
+              {ssd.gb}
+              <span className="text-[0.45em]">GB</span>
             </span>
-          </div>
+          </h2>
+          <p className="mt-3 max-w-md text-base leading-snug text-white/85 sm:text-xl lg:mt-4">{ssd.frase}</p>
         </div>
 
-        <ul className="relative grid grid-cols-3 gap-2.5 sm:gap-4 lg:gap-5">
-          {cadeiras.map((c, i) => (
-            <li
-              key={c.src}
-              style={{ animationDelay: `${250 + i * 120}ms` }}
-              className={`animate-sobe relative flex flex-col rounded-2xl bg-white p-2 text-marinho shadow-[0_30px_60px_-20px_rgb(0_0_0/0.8)] sm:rounded-3xl sm:p-4 ${c.giro}`}>
-              <span className="absolute -right-2 -top-2 z-10 flex size-11 rotate-12 flex-col items-center justify-center rounded-full bg-vermelho text-white shadow-lg ring-2 ring-white sm:-right-3 sm:-top-3 sm:size-16">
-                <span className="text-sm font-extrabold leading-none sm:text-xl">15%</span>
-                <span className="text-[8px] font-bold uppercase sm:text-[10px]">off</span>
+        <div className="lg:col-start-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <p className="flex w-fit items-center gap-2.5 rounded-2xl bg-white px-3 py-2 text-marinho shadow-[0_18px_40px_-18px_rgb(0_0_0/0.7)] sm:gap-3 sm:px-4 sm:py-2.5">
+              <span className="text-4xl font-extrabold leading-none text-vermelho sm:text-5xl">3</span>
+              <span className="text-xs font-extrabold uppercase leading-tight sm:text-base">
+                anos de
+                <br />
+                garantia
               </span>
-              <div className="relative h-28 sm:h-32 lg:h-60">
-                <Image src={c.src} alt={c.nome} fill sizes="(min-width: 1024px) 220px, 33vw" className="object-contain" />
-              </div>
-              <p className="mt-2 text-[11px] font-extrabold leading-tight sm:text-sm lg:text-base">{c.nome}</p>
-              <p className="hidden text-xs text-suave sm:block">{c.detalhe}</p>
-            </li>
-          ))}
-        </ul>
+            </p>
+            <ul className="flex flex-wrap gap-1.5 text-xs font-semibold sm:text-sm">
+              {["SATA 3.0", "Até 400 MB/s"].map((i) => (
+                <li key={i} className="rounded-full bg-white/12 px-3 py-1 ring-1 ring-white/20">
+                  {i}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <span className="button button--lg button--danger mt-4 lg:mt-6">Ver o SSD de {ssd.gb}GB</span>
+        </div>
+
+        <div className="relative flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-hidden>
+          <div className="animate-sobe relative rotate-[4deg] rounded-2xl bg-white p-2 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.8)] sm:rounded-3xl sm:p-4">
+            <Image src={ssd.foto} alt="" width={420} height={560} sizes="(min-width: 1024px) 290px, 160px" className="h-44 w-auto object-contain sm:h-52 lg:h-[380px]" />
+          </div>
+        </div>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -325,7 +341,11 @@ function SlideImagem({ b }: { b: Banner }) {
 
 export function slidesDaHome(banners: Banner[]): Slide[] {
   return [
-    { id: "black-friday", nome: "Black Friday: cadeiras com 15% à vista", conteudo: <SlideBlackFriday /> },
+    ...SSDS.map((ssd) => ({
+      id: `ssd-${ssd.gb}`,
+      nome: `SSD MasterDrive Plus ${ssd.gb}GB com 3 anos de garantia`,
+      conteudo: <SlideSsd ssd={ssd} />,
+    })),
     { id: "produtos", nome: "Produtos de informática", conteudo: <SlideProdutos /> },
     { id: "manutencao", nome: "Manutenção de impressoras, computadores, notebooks e nobreaks", conteudo: <SlideManutencao /> },
     { id: "entrega", nome: "Ligou, pediu, chegou", conteudo: <SlideEntrega /> },
