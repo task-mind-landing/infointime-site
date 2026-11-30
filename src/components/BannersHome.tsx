@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image, { getImageProps } from "next/image";
 import type { Slide } from "./HeroCarousel";
 import { IconeCaixa, IconeCaminhao, IconeTelefone, IconeWhatsApp } from "./Icones";
-import { type Banner } from "@/lib/site";
+import { formatarPreco, type Banner } from "@/lib/site";
 import { escolherLoja } from "@/lib/lojas";
 
 // Os banners fixos do topo da home: os 3 SSDs do Natal e os 3 da loja. As fotos ficam em /public/banners (fotos do
@@ -234,12 +234,14 @@ function SlideEntrega() {
 }
 
 // Natal: um banner para cada SSD MasterDrive Plus (120, 240 e 480GB). O destaque e o
-// espaco e a garantia de 3 anos; o Natal aparece so no selo e na neve parada do fundo.
-// O banner inteiro leva para a pagina do produto. Fotos do catalogo, recortadas.
-const SSDS = [
-  { codigo: "15474", gb: "120", frase: "Seu computador ligando em segundos.", foto: "/banners/ssd-masterdrive-120gb.webp" },
-  { codigo: "15392", gb: "240", frase: "Velocidade com espaço para o sistema e os programas.", foto: "/banners/ssd-masterdrive-240gb.webp" },
-  { codigo: "15477", gb: "480", frase: "Espaço de sobra para jogos, fotos e arquivos.", foto: "/banners/ssd-masterdrive-480gb.webp" },
+// preco e a garantia de 3 anos; o Natal aparece so no selo e na neve parada do fundo.
+// O banner inteiro leva para a pagina do produto. Fotos enviadas pela loja.
+// O preco vem do catalogo (o mesmo da pagina do produto), entao nunca fica desatualizado.
+// SSD que saiu do estoque some do carrossel, porque a pagina dele tambem sai do ar.
+export const SSDS = [
+  { codigo: "15474", gb: "120", frase: "Seu computador ligando em segundos.", foto: "/banners/ssd-plus-120gb.webp" },
+  { codigo: "15392", gb: "240", frase: "Velocidade com espaço para o sistema e os programas.", foto: "/banners/ssd-plus-240gb.webp" },
+  { codigo: "15477", gb: "480", frase: "Espaço de sobra para jogos, fotos e arquivos.", foto: "/banners/ssd-plus-480gb.webp" },
 ];
 
 // Neve parada e bem apagada: alguns pontos brancos espalhados, sem animacao.
@@ -249,13 +251,14 @@ const NEVE = [
   "left-[88%] top-[14%] size-1", "left-[95%] top-[58%] size-1.5",
 ];
 
-function SlideSsd({ ssd }: { ssd: (typeof SSDS)[number] }) {
+function SlideSsd({ ssd, preco }: { ssd: (typeof SSDS)[number]; preco: number }) {
   const nome = `SSD MasterDrive Plus ${ssd.gb}GB`;
+  const [reais, centavos] = preco.toFixed(2).split(".");
   return (
     <Link
       href={`/produtos/${ssd.codigo}`}
       data-metrica={`banner:SSD ${ssd.gb}GB`}
-      aria-label={`${nome}, 3 anos de garantia. Ver o produto`}
+      aria-label={`${nome} por ${formatarPreco(preco)}, 3 anos de garantia. Ver o produto`}
       className={`fundo-marca block text-white ${SLIDE}`}>
       <div className="absolute inset-0 bg-[radial-gradient(34rem_24rem_at_78%_45%,rgb(224_43_32/0.38),transparent_65%)]" aria-hidden>
         {NEVE.map((n) => (
@@ -271,10 +274,11 @@ function SlideSsd({ ssd }: { ssd: (typeof SSDS)[number] }) {
             Natal Info In Time
           </span>
           <h2 className="mt-3 font-extrabold lg:mt-4">
-            <span className="block text-base uppercase tracking-wider text-white/75 sm:text-xl">SSD MasterDrive Plus</span>
+            <span className="block text-base uppercase tracking-wider text-white/75 sm:text-xl">{nome}</span>
             <span className="mt-1 block text-[84px] leading-[0.9] text-amarelo sm:text-[92px] lg:text-[132px]">
-              {ssd.gb}
-              <span className="text-[0.45em]">GB</span>
+              <span className="mr-[0.15em] text-[0.3em]">R$</span>
+              {Number(reais).toLocaleString("pt-BR")}
+              <span className="text-[0.3em]">,{centavos}</span>
             </span>
           </h2>
           <p className="mt-3 max-w-md text-base leading-snug text-white/85 sm:text-xl lg:mt-4">{ssd.frase}</p>
@@ -303,7 +307,7 @@ function SlideSsd({ ssd }: { ssd: (typeof SSDS)[number] }) {
 
         <div className="relative flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-hidden>
           <div className="animate-sobe relative rotate-[4deg] rounded-2xl bg-white p-2 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.8)] sm:rounded-3xl sm:p-4">
-            <Image src={ssd.foto} alt="" width={420} height={560} sizes="(min-width: 1024px) 290px, 160px" className="h-44 w-auto object-contain sm:h-52 lg:h-[380px]" />
+            <Image src={ssd.foto} alt="" width={630} height={840} sizes="(min-width: 1024px) 290px, 160px" className="h-44 w-auto object-contain sm:h-52 lg:h-[380px]" />
           </div>
         </div>
       </div>
@@ -339,12 +343,13 @@ function SlideImagem({ b }: { b: Banner }) {
   );
 }
 
-export function slidesDaHome(banners: Banner[]): Slide[] {
+// precos: codigo -> preco atual no catalogo (so dos SSDS que estao a venda).
+export function slidesDaHome(banners: Banner[], precos: Map<string, number>): Slide[] {
   return [
-    ...SSDS.map((ssd) => ({
+    ...SSDS.filter((ssd) => precos.has(ssd.codigo)).map((ssd) => ({
       id: `ssd-${ssd.gb}`,
       nome: `SSD MasterDrive Plus ${ssd.gb}GB com 3 anos de garantia`,
-      conteudo: <SlideSsd ssd={ssd} />,
+      conteudo: <SlideSsd ssd={ssd} preco={precos.get(ssd.codigo)!} />,
     })),
     { id: "produtos", nome: "Produtos de informática", conteudo: <SlideProdutos /> },
     { id: "manutencao", nome: "Manutenção de impressoras, computadores, notebooks e nobreaks", conteudo: <SlideManutencao /> },
