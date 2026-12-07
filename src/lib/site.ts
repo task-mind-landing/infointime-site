@@ -120,6 +120,7 @@ export async function buscarProdutos(opts: {
     ]);
     const vistos = new Set<string>();
     let todos = [...(viaBianca ?? []), ...simples].filter((p) => !vistos.has(p.codigo) && vistos.add(p.codigo));
+    todos = soOEquipamento(termo, todos);
     if (opts.ordem === "menor_preco") todos = todos.sort((a, b) => a.preco - b.preco);
     else if (opts.ordem === "maior_preco") todos = todos.sort((a, b) => b.preco - a.preco);
     // Ordem padrao: com foto primeiro, mantendo a relevancia da busca dentro de cada grupo.
@@ -146,6 +147,39 @@ export async function buscarProdutos(opts: {
     console.error(e);
     return { itens: [], total: 0, erro: true };
   }
+}
+
+// Busca que comeca pelo nome de um equipamento ("impressoras", "impressora epson",
+// "monitor 24") quer o EQUIPAMENTO. A busca da Bianca e larga de proposito e tambem
+// devolve o que so cita o equipamento ("CABO USB P/ IMPR", "REFIL TINTA" compativel
+// com a impressora). No WhatsApp a Bianca recorta isso no n8n ("Recorte de Categoria",
+// "Filtrar Produtos") antes de responder; o site recebia a lista crua e misturava tudo.
+// Aqui ficam so os produtos cujo nome COMECA pelo equipamento. Se a loja nao tiver
+// nenhum em estoque, a lista fica como veio (os acessorios ainda ajudam o cliente).
+// Quem quer o acessorio escreve ele primeiro ("cabo impressora", "tinta impressora")
+// e nao passa por este recorte.
+const EQUIPAMENTOS: string[][] = [
+  ["impressora", "impressoras", "multifuncional", "multifuncionais"],
+  ["notebook", "notebooks", "note", "notes"],
+  ["monitor", "monitores"],
+  ["computador", "computadores"],
+  ["nobreak", "nobreaks"],
+  ["estabilizador", "estabilizadores"],
+];
+
+function semAcento(s: string) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function primeiraPalavra(s: string) {
+  return semAcento(s).match(/[a-z0-9]+/)?.[0] ?? "";
+}
+
+export function soOEquipamento<T extends { nome: string }>(termo: string, itens: T[]): T[] {
+  const grupo = EQUIPAMENTOS.find((g) => g.includes(primeiraPalavra(termo)));
+  if (!grupo) return itens;
+  const equipamentos = itens.filter((p) => grupo.includes(primeiraPalavra(p.nome)));
+  return equipamentos.length ? equipamentos : itens;
 }
 
 // Busca do site = mesma funcao da Bianca (it_buscar_produto): sinonimos, "sem fio",
