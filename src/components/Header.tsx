@@ -7,11 +7,12 @@ import MenuMobile from "./MenuMobile";
 import ChipsCategorias from "./ChipsCategorias";
 import { BotaoCarrinho } from "./carrinho/Carrinho";
 
+// Menu em ordem alfabetica.
 const NAV = [
-  { href: "/produtos", label: "Produtos" },
   { href: "/assistencia-tecnica", label: "Assistência técnica" },
-  { href: "/nossa-historia", label: "Nossa história" },
   { href: "/#lojas", label: "Lojas" },
+  { href: "/nossa-historia", label: "Nossa história" },
+  { href: "/produtos", label: "Produtos" },
 ];
 
 export default async function Header() {
@@ -70,7 +71,7 @@ export default async function Header() {
           </form>
 
           <nav className="ml-auto hidden items-center gap-1 lg:flex">
-            {NAV.slice(1).map((n) => (
+            {NAV.filter((n) => n.href !== "/produtos").map((n) => (
               <Link
                 key={n.href}
                 href={n.href}

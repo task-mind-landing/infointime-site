@@ -1,11 +1,11 @@
 import Link from "next/link";
 import Image, { getImageProps } from "next/image";
 import type { Slide } from "./HeroCarousel";
-import { IconeCaixa, IconeCaminhao, IconeTelefone, IconeWhatsApp } from "./Icones";
+import { IconeCaixa, IconeCaminhao, IconeSeta, IconeTelefone, IconeWhatsApp } from "./Icones";
 import { formatarPreco, type Banner } from "@/lib/site";
 import { escolherLoja } from "@/lib/lojas";
 
-// Os banners fixos do topo da home: os 3 SSDs do Natal e os 3 da loja. As fotos ficam em /public/banners (fotos do
+// Os banners fixos do topo da home: os 3 SSDs do Natal, o Monte seu PC gamer e os 3 da loja. As fotos ficam em /public/banners (fotos do
 // catalogo recortadas; processador, notebook e impressora laser sao desenhos, porque
 // o catalogo nao tem foto deles). A loja ainda pode subir banners de imagem no /admin:
 // eles entram depois destes.
@@ -315,6 +315,53 @@ function SlideSsd({ ssd, preco }: { ssd: (typeof SSDS)[number]; preco: number })
   );
 }
 
+// Monte seu PC gamer: so a frase e as duas fotos que a loja enviou (placa de video RX 580
+// e gabinete Hayom com fans). O brilho colorido do fundo usa as tres cores da faixa da
+// marca, lembrando o RGB do gabinete. O banner inteiro e um link (LINK_PC_GAMER).
+export const LINK_PC_GAMER = "/produtos?q=gamer";
+
+function SlidePcGamer() {
+  return (
+    <Link
+      href={LINK_PC_GAMER}
+      data-metrica="banner:Monte seu PC gamer"
+      aria-label="Monte seu PC gamer"
+      className={`group/pc fundo-marca block text-white ${SLIDE}`}>
+      <div className="absolute inset-0" aria-hidden>
+        <div className="absolute inset-0 bg-[radial-gradient(26rem_20rem_at_70%_30%,rgb(224_43_32/0.45),transparent_65%),radial-gradient(24rem_20rem_at_92%_80%,rgb(46_163_242/0.45),transparent_65%),radial-gradient(18rem_14rem_at_58%_88%,rgb(255_198_26/0.22),transparent_65%)]" />
+        <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(rgb(255_255_255)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_70%_45%,black,transparent_70%)]" />
+      </div>
+      <div className={`${MIOLO} relative grid content-center items-center gap-6 lg:grid-cols-[1fr_1.05fr] lg:gap-10`}>
+        <div className="text-center lg:text-left">
+          <span className="faixa-curta" />
+          <h2 className="mt-4 font-extrabold uppercase leading-[0.92] tracking-tight lg:mt-6">
+            <span className="block text-[44px] sm:text-7xl lg:text-[84px]">Monte seu</span>
+            <span className="block whitespace-nowrap bg-[linear-gradient(90deg,var(--color-vermelho),var(--color-amarelo))] bg-clip-text pb-1 text-[64px] text-transparent sm:text-8xl lg:text-[108px]">
+              PC Gamer
+            </span>
+          </h2>
+          <span
+            className="mt-6 hidden size-14 items-center justify-center rounded-full bg-vermelho shadow-[0_18px_40px_-14px_rgb(224_43_32/0.9)] transition-transform group-hover/pc:translate-x-1.5 lg:inline-flex"
+            aria-hidden>
+            <IconeSeta className="size-6" />
+          </span>
+        </div>
+
+        <div className="relative mx-auto h-[230px] w-full max-w-[400px] sm:h-[270px] sm:max-w-[480px] lg:h-[400px] lg:max-w-none" aria-hidden>
+          <div className="animate-sobe absolute right-[2%] top-0 w-[56%] rotate-[4deg] rounded-2xl bg-white p-2 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.8)] sm:rounded-3xl sm:p-3 lg:right-[4%] lg:w-[52%]">
+            <Image src="/banners/pc-gamer-gabinete-hayom.webp" alt="" width={610} height={613} sizes="(min-width: 1024px) 300px, 220px" className="h-auto w-full" />
+          </div>
+          <div
+            style={{ animationDelay: "180ms" }}
+            className="animate-sobe absolute bottom-0 left-[2%] w-[58%] rotate-[-5deg] rounded-2xl bg-white p-2 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.85)] sm:rounded-3xl sm:p-3 lg:bottom-[2%] lg:w-[56%]">
+            <Image src="/banners/pc-gamer-placa-rx580.webp" alt="" width={717} height={635} sizes="(min-width: 1024px) 320px, 230px" className="h-auto w-full" />
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 // Banner de imagem subido no /admin (desktop 1920x600, celular 1080x1080).
 function SlideImagem({ b }: { b: Banner }) {
   const alt = b.titulo || "Promoção Info In Time";
@@ -351,6 +398,7 @@ export function slidesDaHome(banners: Banner[], precos: Map<string, number>): Sl
       nome: `SSD MasterDrive Plus ${ssd.gb}GB com 3 anos de garantia`,
       conteudo: <SlideSsd ssd={ssd} preco={precos.get(ssd.codigo)!} />,
     })),
+    { id: "pc-gamer", nome: "Monte seu PC gamer", conteudo: <SlidePcGamer /> },
     { id: "produtos", nome: "Produtos de informática", conteudo: <SlideProdutos /> },
     { id: "manutencao", nome: "Manutenção de impressoras, computadores, notebooks e nobreaks", conteudo: <SlideManutencao /> },
     { id: "entrega", nome: "Ligou, pediu, chegou", conteudo: <SlideEntrega /> },
