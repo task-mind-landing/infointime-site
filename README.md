@@ -10,6 +10,7 @@ Next.js 16 (App Router) + Tailwind 4. Hospedagem na Vercel.
 | `/produtos` | Catálogo com busca, categoria, ordenação e paginação |
 | `/produtos/[codigo]` | Produto, com botão "Pedir pelo WhatsApp" |
 | `/assistencia-tecnica` | Manutenção de impressoras, notebooks, PCs e nobreaks |
+| `/monte-seu-pc` | Montador de PC gamer passo a passo com o estoque (regras em `src/lib/montador.ts`); envia a lista pelo WhatsApp |
 | `/nossa-historia` | Foto da família e texto (editáveis no painel) |
 | `/admin` | Painel com login único |
 

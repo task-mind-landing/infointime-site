@@ -216,3 +216,44 @@ a.button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Monte seu PC: desenho do PC sendo montado (PcVisual.tsx). */
+.pc-clicavel {
+  cursor: pointer;
+  outline: none;
+}
+.pc-clicavel:focus-visible > * {
+  filter: drop-shadow(0 0 4px #ffc61a);
+}
+.pc-mini text {
+  display: none;
+}
+.pc-encaixa {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pc-encaixa 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes pc-encaixa {
+  from { opacity: 0; transform: translateY(-14px) scale(1.06); }
+  to { opacity: 1; transform: none; }
+}
+.pc-gira {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pc-gira 1.4s linear infinite;
+}
+@keyframes pc-gira {
+  to { transform: rotate(360deg); }
+}
+.pc-rgb {
+  animation: pc-rgb 6s linear infinite;
+}
+@keyframes pc-rgb {
+  to { filter: hue-rotate(360deg); }
+}
+.pc-pisca {
+  animation: pc-pisca 1.4s ease-in-out infinite;
+}
+@keyframes pc-pisca {
+  50% { opacity: 0.45; }
+}
