@@ -5,7 +5,7 @@ import { IconeCaixa } from "@/components/Icones";
 import { codificarPedido, lerPedido } from "@/lib/links";
 import { montarPedido, resumoPedido, totalPedido } from "@/lib/pedido";
 import { formatarPreco, nomeBonito } from "@/lib/site";
-import { classificar, NOME_PARTE, PARTES_CPU, type Parte } from "@/lib/montador";
+import { classificar, NOME_PARTE, nomeMinusculo, PARTES_CPU, type Parte } from "@/lib/montador";
 
 // Pagina do link que vai no fim da mensagem do carrinho. Quem abre e a loja (ou o
 // proprio cliente): a lista do pedido com a foto de cada produto. A previa do
@@ -14,7 +14,7 @@ import { classificar, NOME_PARTE, PARTES_CPU, type Parte } from "@/lib/montador"
 // Com pc=1 o link veio do montador (/monte-seu-pc): o titulo vira "PC montado no
 // site", cada peca mostra a parte (Processador, Placa-mae...) e "loja" lista as
 // partes que o cliente pediu para a loja indicar.
-type Busca = Promise<{ i?: string | string[]; pc?: string; loja?: string }>;
+type Busca = Promise<{ i?: string | string[]; pc?: string; loja?: string; tenho?: string }>;
 
 function lerLoja(v?: string): Parte[] {
   return (v ?? "").split(",").filter((p): p is Parte => (PARTES_CPU as string[]).includes(p));
@@ -52,6 +52,7 @@ export default async function PaginaPedido({ searchParams }: { searchParams: Bus
   const linhas = lerPedido(busca.i);
   const pc = busca.pc === "1";
   const loja = pc ? lerLoja(busca.loja) : [];
+  const tenho = pc ? lerLoja(busca.tenho) : [];
   const itens = await montarPedido(linhas);
   const achados = itens.filter((i) => i.produto);
 
@@ -124,7 +125,12 @@ export default async function PaginaPedido({ searchParams }: { searchParams: Bus
 
       {loja.length ? (
         <p className="mt-4 rounded-cartao bg-amarelo/15 px-4 py-3 text-[15px] text-marinho ring-1 ring-amarelo/60">
-          O cliente pediu para a loja indicar: <b>{loja.map((p) => NOME_PARTE[p].toLowerCase()).join(", ")}</b>.
+          O cliente pediu para a loja indicar: <b>{loja.map(nomeMinusculo).join(", ")}</b>.
+        </p>
+      ) : null}
+      {tenho.length ? (
+        <p className="mt-3 rounded-cartao bg-white px-4 py-3 text-[15px] text-marinho ring-1 ring-linha">
+          O cliente já tem: <b>{tenho.map(nomeMinusculo).join(", ")}</b> (não entra no pedido).
         </p>
       ) : null}
 

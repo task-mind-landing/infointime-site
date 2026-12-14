@@ -48,7 +48,7 @@ export function lerPedido(i: string | string[] | undefined | null): LinhaPedido[
 
 // Link do PC montado no /monte-seu-pc: a mesma pagina /pedido, com pc=1 (titulo e
 // pecas com o nome da parte) e "loja" = partes que o cliente pediu para a loja indicar.
-export function linkPc(itens: LinhaPedido[], loja: string[]) {
-  const extra = loja.length ? `&loja=${loja.join(",")}` : "";
+export function linkPc(itens: LinhaPedido[], loja: string[], tenho: string[] = []) {
+  const extra = (loja.length ? `&loja=${loja.join(",")}` : "") + (tenho.length ? `&tenho=${tenho.join(",")}` : "");
   return `${SITE}/pedido?i=${codificarPedido(itens)}&pc=1${extra}`;
 }

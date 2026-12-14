@@ -7,7 +7,7 @@ import type { Parte, Peca } from "@/lib/montador";
 // do passo atual pisca em amarelo; "a loja indica" fica tracejada em amarelo com "?".
 // Tocar numa parte leva para o passo dela.
 
-export type EstadoParte = { peca: Peca | null; qtd: number; loja: boolean; sem: boolean };
+export type EstadoParte = { peca: Peca | null; qtd: number; loja: boolean; sem: boolean; tenho?: boolean };
 
 type Props = {
   partes: Partial<Record<Parte, EstadoParte>>;
@@ -17,7 +17,7 @@ type Props = {
   mini?: boolean;
 };
 
-const VAZIO: EstadoParte = { peca: null, qtd: 0, loja: false, sem: false };
+const VAZIO: EstadoParte = { peca: null, qtd: 0, loja: false, sem: false, tenho: false };
 
 function Fan({ cx, cy, r, gira = true, rgb = false }: { cx: number; cy: number; r: number; gira?: boolean; rgb?: boolean }) {
   const k = r / 20;
@@ -47,6 +47,7 @@ function Fantasma({
   rotulo,
   ativo,
   loja,
+  tenho = false,
   rx = 6,
 }: {
   x: number;
@@ -56,6 +57,7 @@ function Fantasma({
   rotulo: string;
   ativo: boolean;
   loja: boolean;
+  tenho?: boolean;
   rx?: number;
 }) {
   return (
@@ -66,8 +68,8 @@ function Fantasma({
         width={w}
         height={h}
         rx={rx}
-        fill={ativo ? "rgb(255 198 26 / 0.12)" : loja ? "rgb(255 198 26 / 0.06)" : "rgb(255 255 255 / 0.03)"}
-        stroke={ativo || loja ? "#ffc61a" : "rgb(255 255 255 / 0.35)"}
+        fill={ativo ? "rgb(255 198 26 / 0.12)" : tenho ? "rgb(31 168 85 / 0.12)" : loja ? "rgb(255 198 26 / 0.06)" : "rgb(255 255 255 / 0.03)"}
+        stroke={ativo || loja ? "#ffc61a" : tenho ? "#1fa855" : "rgb(255 255 255 / 0.35)"}
         strokeWidth={ativo ? 2 : 1.2}
         strokeDasharray="5 4"
         className={ativo ? "pc-pisca" : undefined}
@@ -79,9 +81,9 @@ function Fantasma({
         dominantBaseline="central"
         fontSize={Math.min(11, Math.max(8, h / 3))}
         fontWeight={700}
-        fill={ativo || loja ? "#ffc61a" : "rgb(255 255 255 / 0.55)"}
+        fill={ativo || loja ? "#ffc61a" : tenho ? "#5fd68e" : "rgb(255 255 255 / 0.55)"}
       >
-        {loja ? `${rotulo} ?` : rotulo}
+        {tenho ? `${rotulo} ✓` : loja ? `${rotulo} ?` : rotulo}
       </text>
     </g>
   );
@@ -171,7 +173,7 @@ export default function PcVisual({ partes, atual, onIr, mini = false }: Props) {
         )}
         {!gabinete.peca ? (
           <text x="180" y="384" textAnchor="middle" fontSize="10" fontWeight={700} fill={atual === "gabinete" || gabinete.loja ? "#ffc61a" : "rgb(255 255 255 / 0.5)"}>
-            {gabinete.loja ? "Gabinete ?" : "Gabinete"}
+            {gabinete.tenho ? "Gabinete ✓ (seu)" : gabinete.loja ? "Gabinete ?" : "Gabinete"}
           </text>
         ) : null}
         {/* Fans da frente */}
@@ -195,7 +197,7 @@ export default function PcVisual({ partes, atual, onIr, mini = false }: Props) {
             <circle cx="60" cy="270" r="3" fill="#ffc61a" />
           </g>
         ) : (
-          <Fantasma x={34} y={34} w={220} h={244} rotulo="Placa-mãe" ativo={atual === "placa"} loja={placa.loja} rx={8} />
+          <Fantasma x={34} y={34} w={220} h={244} rotulo="Placa-mãe" ativo={atual === "placa"} loja={placa.loja} tenho={placa.tenho} rx={8} />
         )}
       </g>
 
@@ -226,7 +228,7 @@ export default function PcVisual({ partes, atual, onIr, mini = false }: Props) {
         })}
         {!memoria.peca ? (
           <text x="217" y="170" textAnchor="middle" fontSize="9" fontWeight={700} fill={atual === "memoria" || memoria.loja ? "#ffc61a" : "rgb(255 255 255 / 0.55)"}>
-            {memoria.loja ? "Memória ?" : "Memória"}
+            {memoria.tenho ? "Memória ✓" : memoria.loja ? "Memória ?" : "Memória"}
           </text>
         ) : null}
       </g>
@@ -242,7 +244,7 @@ export default function PcVisual({ partes, atual, onIr, mini = false }: Props) {
             </text>
           </g>
         ) : (
-          <Fantasma x={96} y={64} w={64} h={64} rotulo="CPU" ativo={atual === "cpu"} loja={cpu.loja} />
+          <Fantasma x={96} y={64} w={64} h={64} rotulo="CPU" ativo={atual === "cpu"} loja={cpu.loja} tenho={cpu.tenho} />
         )}
       </g>
 
@@ -285,7 +287,7 @@ export default function PcVisual({ partes, atual, onIr, mini = false }: Props) {
             </text>
           </g>
         ) : video.sem ? null : (
-          <Fantasma x={30} y={178} w={236} h={52} rotulo="Placa de vídeo" ativo={atual === "video"} loja={video.loja} />
+          <Fantasma x={30} y={178} w={236} h={52} rotulo="Placa de vídeo" ativo={atual === "video"} loja={video.loja} tenho={video.tenho} />
         )}
       </g>
 
@@ -304,7 +306,7 @@ export default function PcVisual({ partes, atual, onIr, mini = false }: Props) {
             </g>
           )
         ) : (
-          <Fantasma x={206} y={300} w={66} h={34} rotulo="SSD" ativo={atual === "armazenamento"} loja={disco.loja} />
+          <Fantasma x={206} y={300} w={66} h={34} rotulo="SSD" ativo={atual === "armazenamento"} loja={disco.loja} tenho={disco.tenho} />
         )}
       </g>
 
@@ -319,7 +321,7 @@ export default function PcVisual({ partes, atual, onIr, mini = false }: Props) {
             </text>
           </g>
         ) : (
-          <Fantasma x={30} y={296} w={160} h={70} rotulo="Fonte" ativo={atual === "fonte"} loja={fonte.loja} />
+          <Fantasma x={30} y={296} w={160} h={70} rotulo="Fonte" ativo={atual === "fonte"} loja={fonte.loja} tenho={fonte.tenho} />
         )}
       </g>
 

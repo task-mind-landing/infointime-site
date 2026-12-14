@@ -284,12 +284,21 @@ export const NOME_PARTE: Record<Parte, string> = {
   mesa: "Mesa",
 };
 
+/** Nome da parte no meio da frase ("a memória", "o SSD"). */
+export function nomeMinusculo(parte: Parte) {
+  return parte === "armazenamento" ? "SSD" : NOME_PARTE[parte].toLowerCase();
+}
+
 export const PARTES_CPU: Parte[] = ["cpu", "placa", "memoria", "armazenamento", "video", "cooler", "fonte", "gabinete"];
 
 // ---- Montagem ----
 
-/** Escolha de cada parte: a peca (com quantidade), "loja" (a loja indica) ou "sem" (nao precisa). */
-export type Escolha = { codigo: string; qtd: number } | "loja" | "sem";
+/**
+ * Escolha de cada parte: a peca (com quantidade), "loja" (a loja indica: nao sabe
+ * escolher ou nao tem compativel no estoque), "tenho" (o cliente ja tem a peca, ex.:
+ * uma fonte em casa) ou "sem" (usa o video/cooler que vem no processador).
+ */
+export type Escolha = { codigo: string; qtd: number } | "loja" | "tenho" | "sem";
 export type Montagem = Partial<Record<Parte, Escolha>>;
 
 export function pecaEscolhida(m: Montagem, parte: Parte, porCodigo: Map<string, Peca>) {
@@ -385,9 +394,14 @@ export function partesComALoja(m: Montagem, porCodigo: Map<string, Peca>): Parte
   return PARTES_CPU.filter((parte) => {
     const e = m[parte];
     if (e === "loja") return true;
-    if (e === "sem" || (e && typeof e === "object")) return false;
+    if (e === "sem" || e === "tenho" || (e && typeof e === "object")) return false;
     return obrigatoria(parte, m, porCodigo);
   });
+}
+
+/** Partes da CPU que o cliente ja tem. */
+export function partesQueTenho(m: Montagem): Parte[] {
+  return PARTES_CPU.filter((parte) => m[parte] === "tenho");
 }
 
 /** Mensagem do WhatsApp: a lista escrita (a loja le sem abrir nada) + o link com as fotos. */
@@ -399,18 +413,22 @@ export function mensagemMontagem(m: Montagem, porCodigo: Map<string, Peca>, link
   const extras = itens.filter((i) => !PARTES_CPU.includes(i.parte));
   const loja = partesComALoja(m, porCodigo);
   const sem = PARTES_CPU.filter((p) => m[p] === "sem");
+  const tenho = partesQueTenho(m);
   const texto = [
     "Olá! Montei meu PC no site da Info In Time e quero finalizar a compra.",
     "",
     "*PC (CPU)*",
     ...cpu.map(linha),
     ...loja.map((p) => `- ${NOME_PARTE[p]}: quero que a loja me indique`),
+    ...tenho.map((p) => `- ${NOME_PARTE[p]}: já tenho (não precisa incluir)`),
     ...sem.map((p) => `- ${NOME_PARTE[p]}: ${p === "video" ? "vou usar o vídeo do processador" : "vou usar o cooler que vem com o processador"}`),
   ];
   if (extras.length) texto.push("", "*Periféricos*", ...extras.map(linha));
+  if (loja.length)
+    texto.push("", `Pode me indicar ${loja.length > 1 ? "as opções" : "uma opção"} de ${loja.map(nomeMinusculo).join(", ")}? Se não tiver na loja, dá para encomendar?`);
   texto.push(
     "",
-    `*Total estimado: ${formatarPreco(totalMontagem(m, porCodigo))}*`,
+    `*Total estimado: ${formatarPreco(totalMontagem(m, porCodigo))}*${loja.length ? " (sem as peças que a loja vai indicar)" : ""}`,
     "",
     `Ver o PC montado com as fotos: ${link}`,
   );

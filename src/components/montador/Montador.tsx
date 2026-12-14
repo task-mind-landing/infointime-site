@@ -13,6 +13,8 @@ import {
   limparIncompativeis,
   mensagemMontagem,
   motivoIncompativel,
+  nomeMinusculo,
+  partesQueTenho,
   partesComALoja,
   pecaEscolhida,
   totalMontagem,
@@ -190,7 +192,7 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
       if (salvo && typeof salvo === "object") {
         const limpa: Montagem = {};
         for (const [parte, e] of Object.entries(salvo.m ?? {}) as [Parte, Montagem[Parte]][]) {
-          if (e === "loja" || e === "sem") limpa[parte] = e;
+          if (e === "loja" || e === "sem" || e === "tenho") limpa[parte] = e;
           else if (e && typeof e === "object" && porCodigo.get(e.codigo)?.parte === parte)
             limpa[parte] = { codigo: e.codigo, qtd: Math.max(1, Math.min(4, Number(e.qtd) || 1)) };
         }
@@ -269,6 +271,7 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
         qtd: e && typeof e === "object" ? e.qtd : 0,
         loja: e === "loja",
         sem: e === "sem",
+        tenho: e === "tenho",
       };
     }
     return r;
@@ -296,7 +299,10 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
   const proximo = PASSOS[passo + 1];
   const linhas = itens.map((i) => ({ codigo: i.peca.codigo, qtd: i.qtd }));
   const loja = partesComALoja(m, porCodigo);
-  const mensagem = mensagemMontagem(m, porCodigo, linkPc(linhas, loja));
+  const tenho = partesQueTenho(m);
+  const mensagem = mensagemMontagem(m, porCodigo, linkPc(linhas, loja, tenho));
+  // Passo da CPU sem nenhuma opcao que sirva: o cartao de "nao temos" traz as escolhas.
+  const semOpcao = Boolean(parteAtual) && servem.length === 0;
   const temCpu = itens.some((i) => PARTES_CPU.includes(i.parte));
 
   return (
@@ -417,7 +423,7 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
             </div>
 
             {/* Avisos e opcoes do passo */}
-            {parteAtual ? (
+            {parteAtual && !semOpcao ? (
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 {parteAtual === "video" && cpu?.videoIntegrado ? (
                   <BotaoOpcao ativo={m.video === "sem"} onClick={() => mudar("video", m.video === "sem" ? undefined : "sem", m.video !== "sem")} metrica="montador:video-integrado">
@@ -435,6 +441,13 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
                   metrica={`montador:loja-indica:${NOME_PARTE[parteAtual]}`}
                 >
                   Não sei escolher, quero que a loja indique
+                </BotaoOpcao>
+                <BotaoOpcao
+                  ativo={escolhaAtual === "tenho"}
+                  onClick={() => mudar(parteAtual, escolhaAtual === "tenho" ? undefined : "tenho", escolhaAtual !== "tenho")}
+                  metrica={`montador:ja-tenho:${NOME_PARTE[parteAtual]}`}
+                >
+                  Já tenho {parteAtual === "memoria" ? "memória" : "essa peça"}
                 </BotaoOpcao>
               </div>
             ) : null}
@@ -490,16 +503,14 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
                     ))}
                   </ul>
                 ) : (
-                  <div className="mt-4 rounded-2xl bg-white p-6 text-center shadow-suave ring-1 ring-linha">
-                    <p className="text-lg font-bold text-marinho">
-                      Nenhuma opção de {NOME_PARTE[parteLista].toLowerCase()} {lista.length ? "que sirva nesta montagem " : ""}no estoque agora
-                    </p>
-                    <p className="mx-auto mt-1.5 max-w-md text-[15px] text-suave">
-                      {parteAtual
-                        ? "Toque em “quero que a loja indique” acima: a equipe completa essa peça quando você finalizar a compra."
-                        : "Escolha outra categoria ou siga para o resumo."}
-                    </p>
-                  </div>
+                  <SemEstoque
+                    parte={parteLista}
+                    naCpu={Boolean(parteAtual)}
+                    algumaNoSite={lista.length > 0}
+                    escolha={escolhaAtual}
+                    onLoja={() => parteAtual && mudar(parteAtual, escolhaAtual === "loja" ? undefined : "loja", escolhaAtual !== "loja")}
+                    onTenho={() => parteAtual && mudar(parteAtual, escolhaAtual === "tenho" ? undefined : "tenho", escolhaAtual !== "tenho")}
+                  />
                 )}
 
                 {parteLista === "memoria" && typeof m.memoria === "object" ? (
@@ -551,7 +562,7 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
             ) : null}
 
             {atual.id === "resumo" ? (
-              <Resumo m={m} porCodigo={porCodigo} total={total} loja={loja} mensagem={mensagem} temCpu={temCpu} irPara={irPara} onRecomecar={() => {
+              <Resumo m={m} porCodigo={porCodigo} total={total} loja={loja} tenho={tenho} mensagem={mensagem} temCpu={temCpu} irPara={irPara} onRecomecar={() => {
                 if (confirm("Apagar a montagem e começar de novo?")) {
                   setM({});
                   irPara(0);
@@ -627,11 +638,93 @@ export default function Montador({ pecas }: { pecas: Peca[] }) {
   );
 }
 
+// Cartao de quando o estoque do site nao tem nenhuma opcao que sirva nesta montagem
+// (ex.: memoria DDR4 de desktop). O cliente nao fica travado: pede para um atendente
+// indicar (a loja confere o estoque das lojas, sugere e ve encomenda) ou diz que ja tem.
+function SemEstoque({
+  parte,
+  naCpu,
+  algumaNoSite,
+  escolha,
+  onLoja,
+  onTenho,
+}: {
+  parte: Parte;
+  naCpu: boolean;
+  algumaNoSite: boolean;
+  escolha: Montagem[Parte];
+  onLoja: () => void;
+  onTenho: () => void;
+}) {
+  const nome = nomeMinusculo(parte);
+  if (!naCpu) {
+    return (
+      <div className="mt-4 rounded-2xl bg-white p-6 text-center shadow-suave ring-1 ring-linha">
+        <p className="text-lg font-bold text-marinho">Sem {nome} no site agora</p>
+        <p className="mt-1 text-[15px] text-suave">Escolha outra categoria ou siga para o resumo.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 overflow-hidden rounded-3xl bg-white shadow-alta ring-1 ring-linha">
+      <div className="faixa-logo" />
+      <div className="p-5 sm:p-7">
+        <div className="flex items-start gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amarelo/25 text-2xl font-extrabold text-marinho" aria-hidden>
+            ?
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-xl font-extrabold leading-tight text-marinho sm:text-2xl">
+              {algumaNoSite ? `Ainda não temos ${nome} que sirva nesta montagem` : `Ainda não temos ${nome} no site`}
+            </h3>
+            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-suave">
+              Sem problema, dá para continuar montando. Marque abaixo e siga em frente: depois que você enviar o pedido, um
+              atendente confere o estoque das lojas, sugere a melhor opção para o seu PC e vê se dá para encomendar.
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={onLoja}
+            aria-pressed={escolha === "loja"}
+            data-metrica={`montador:sem-estoque:atendente:${NOME_PARTE[parte]}`}
+            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[15px] font-bold transition-colors ${
+              escolha === "loja" ? "bg-azul text-white" : "bg-amarelo text-marinho hover:brightness-95"
+            }`}
+          >
+            {escolha === "loja" ? <IconeCheck className="size-4" /> : null}
+            Quero que um atendente indique
+          </button>
+          <button
+            type="button"
+            onClick={onTenho}
+            aria-pressed={escolha === "tenho"}
+            data-metrica={`montador:sem-estoque:ja-tenho:${NOME_PARTE[parte]}`}
+            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[15px] font-bold transition-colors ${
+              escolha === "tenho" ? "bg-azul text-white" : "bg-white text-texto ring-1 ring-linha hover:ring-azul/50"
+            }`}
+          >
+            {escolha === "tenho" ? <IconeCheck className="size-4" /> : null}
+            Já tenho {parte === "memoria" ? "memória" : "essa peça"}
+          </button>
+        </div>
+        {escolha === "loja" ? (
+          <p role="status" className="mt-3 text-sm font-semibold text-azul">
+            Combinado! Sua mensagem já pede ao atendente uma indicação de {nome}.
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function Resumo({
   m,
   porCodigo,
   total,
   loja,
+  tenho,
   mensagem,
   temCpu,
   irPara,
@@ -641,6 +734,7 @@ function Resumo({
   porCodigo: Map<string, Peca>;
   total: number;
   loja: Parte[];
+  tenho: Parte[];
   mensagem: string;
   temCpu: boolean;
   irPara: (i: number) => void;
@@ -653,14 +747,22 @@ function Resumo({
   };
   const linhasCpu = PARTES_CPU.map((parte) => {
     const item = itens.find((i) => i.parte === parte);
-    return { parte, item, loja: loja.includes(parte), sem: m[parte] === "sem" };
-  }).filter((l) => l.item || l.loja || l.sem);
+    return { parte, item, loja: loja.includes(parte), sem: m[parte] === "sem", tenho: tenho.includes(parte) };
+  }).filter((l) => l.item || l.loja || l.sem || l.tenho);
   const extras = itens.filter((i) => !PARTES_CPU.includes(i.parte));
 
-  const Linha = ({ parte, item, nota }: { parte: Parte; item?: (typeof itens)[number]; nota?: string }) => (
+  const Linha = ({ parte, item, nota, marca }: { parte: Parte; item?: (typeof itens)[number]; nota?: string; marca?: "tenho" | "loja" }) => (
     <li className="flex items-center gap-3 py-3">
       <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-fundo p-1.5 sm:size-[72px]">
-        {item ? <Foto peca={item.peca} tamanho={72} /> : <span className="text-2xl font-extrabold text-amarelo">?</span>}
+        {item ? (
+          <Foto peca={item.peca} tamanho={72} />
+        ) : marca === "tenho" ? (
+          <IconeCheck className="size-7 text-zap" />
+        ) : marca === "loja" ? (
+          <span className="text-2xl font-extrabold text-amarelo">?</span>
+        ) : (
+          <IconeCheck className="size-7 text-azul/40" />
+        )}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-bold uppercase tracking-wide text-azul">{NOME_PARTE[parte]}</span>
@@ -687,7 +789,16 @@ function Resumo({
                 key={l.parte}
                 parte={l.parte}
                 item={l.item}
-                nota={l.sem ? (l.parte === "video" ? "Vídeo do processador" : "Cooler que vem com o processador") : "A loja indica na conversa"}
+                nota={
+                  l.sem
+                    ? l.parte === "video"
+                      ? "Vídeo do processador"
+                      : "Cooler que vem com o processador"
+                    : l.tenho
+                      ? "Você já tem (não entra no pedido)"
+                      : "Um atendente indica na conversa"
+                }
+                marca={l.tenho ? "tenho" : l.loja ? "loja" : undefined}
               />
             ))
           ) : (
@@ -714,7 +825,8 @@ function Resumo({
           </div>
           {loja.length ? (
             <p className="mt-3 rounded-xl bg-amarelo/15 px-3 py-2 text-sm leading-snug text-marinho">
-              A loja vai indicar: <b>{loja.map((p) => NOME_PARTE[p].toLowerCase()).join(", ")}</b>. O valor dessas peças entra na conversa.
+              <b>Falta {loja.map(nomeMinusculo).join(", ")}.</b> Pode enviar assim mesmo: na conversa, um atendente confere o estoque
+              das lojas, sugere a melhor opção para o seu PC e vê se dá para encomendar. O valor dessas peças é combinado com ele.
             </p>
           ) : null}
           {temCpu ? (
