@@ -20,11 +20,14 @@ export default async function Header() {
   const [conteudo, categorias] = await Promise.all([getConteudo(), getCategorias()]);
   const zap = "Olá! Vim pelo site da Info In Time.";
   const principais = categorias.filter((c) => c.categoria !== "OUTROS").slice(0, 12);
-  const itensCategoria = principais.map((c) => ({
-    href: `/produtos?cat=${slugCategoria(c.categoria)}`,
-    cat: c.categoria,
-    label: categoriaBonita(c.categoria),
-  }));
+  // As 12 categorias com mais produtos, exibidas em ordem alfabetica.
+  const itensCategoria = principais
+    .map((c) => ({
+      href: `/produtos?cat=${slugCategoria(c.categoria)}`,
+      cat: c.categoria,
+      label: categoriaBonita(c.categoria),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }));
 
   return (
     <header className="sticky top-0 z-40">
