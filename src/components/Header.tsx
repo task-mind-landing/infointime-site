@@ -11,6 +11,7 @@ import { BotaoCarrinho } from "./carrinho/Carrinho";
 const NAV = [
   { href: "/assistencia-tecnica", label: "Assistência técnica" },
   { href: "/#lojas", label: "Lojas" },
+  { href: "/monte-seu-pc", label: "Monte seu PC" },
   { href: "/nossa-historia", label: "Nossa história" },
   { href: "/produtos", label: "Produtos" },
 ];
@@ -47,7 +48,7 @@ export default async function Header() {
                 className="size-10 rounded-full ring-2 ring-white/15 transition-transform duration-300 group-hover:rotate-[-8deg] sm:size-12"
               />
             ) : null}
-            <span className="hidden text-[22px] font-extrabold leading-none estreito sm:block">Info In Time</span>
+            <span className="hidden text-[22px] font-extrabold leading-none estreito sm:block lg:hidden xl:block">Info In Time</span>
           </Link>
 
           <form action="/produtos" className="relative min-w-0 flex-1 lg:max-w-xl">
@@ -75,7 +76,7 @@ export default async function Header() {
               <Link
                 key={n.href}
                 href={n.href}
-                className="relative px-3 py-2 text-[15px] font-medium text-white/85 transition-colors after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-amarelo after:transition-transform hover:text-white hover:after:scale-x-100"
+                className="relative whitespace-nowrap px-2 py-2 text-[15px] font-medium text-white/85 transition-colors after:absolute after:inset-x-2 xl:px-3 xl:after:inset-x-3 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-amarelo after:transition-transform hover:text-white hover:after:scale-x-100"
               >
                 {n.label}
               </Link>

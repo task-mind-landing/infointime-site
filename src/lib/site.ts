@@ -235,6 +235,21 @@ export async function produtosPorCodigo(codigos: string[]): Promise<Produto[]> {
   }
 }
 
+// Estoque inteiro do site (o mesmo do catalogo), para o montador de PC separar as pecas.
+export async function catalogoCompleto(): Promise<{ itens: Produto[]; erro?: boolean }> {
+  try {
+    const itens = await rpc<Produto[]>(
+      "it_site_catalogo",
+      { p_busca: null, p_categoria: null, p_limite: 3000, p_offset: 0, p_codigos: null, p_ordem: "relevancia" },
+      CACHE_CATALOGO,
+    );
+    return { itens };
+  } catch (e) {
+    console.error(e);
+    return { itens: [], erro: true };
+  }
+}
+
 export async function getProduto(codigo: string): Promise<Produto | null> {
   const r = await produtosPorCodigo([codigo]);
   return r[0] ?? null;

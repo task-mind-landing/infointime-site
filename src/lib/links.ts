@@ -45,3 +45,10 @@ export function lerPedido(i: string | string[] | undefined | null): LinhaPedido[
   }
   return [...mapa].map(([codigo, qtd]) => ({ codigo, qtd }));
 }
+
+// Link do PC montado no /monte-seu-pc: a mesma pagina /pedido, com pc=1 (titulo e
+// pecas com o nome da parte) e "loja" = partes que o cliente pediu para a loja indicar.
+export function linkPc(itens: LinhaPedido[], loja: string[]) {
+  const extra = loja.length ? `&loja=${loja.join(",")}` : "";
+  return `${SITE}/pedido?i=${codificarPedido(itens)}&pc=1${extra}`;
+}

@@ -317,8 +317,8 @@ function SlideSsd({ ssd, preco }: { ssd: (typeof SSDS)[number]; preco: number })
 
 // Monte seu PC gamer: so a frase e as duas fotos que a loja enviou (placa de video RX 580
 // e gabinete Hayom com fans). O brilho colorido do fundo usa as tres cores da faixa da
-// marca, lembrando o RGB do gabinete. O banner inteiro e um link (LINK_PC_GAMER).
-export const LINK_PC_GAMER = "/produtos?q=gamer";
+// marca, lembrando o RGB do gabinete. O banner inteiro leva para o montador (/monte-seu-pc).
+export const LINK_PC_GAMER = "/monte-seu-pc";
 
 function SlidePcGamer() {
   return (

@@ -26,6 +26,7 @@ export default function Footer() {
           <p className="font-bold text-white">Navegue</p>
           <ul className="mt-2 text-[15px]">
             <li><Link href="/assistencia-tecnica" className="inline-block py-2 hover:text-white">Assistência técnica</Link></li>
+            <li><Link href="/monte-seu-pc" className="inline-block py-2 hover:text-white">Monte seu PC</Link></li>
             <li><Link href="/nossa-historia" className="inline-block py-2 hover:text-white">Nossa história</Link></li>
             <li><Link href="/produtos" className="inline-block py-2 hover:text-white">Produtos</Link></li>
           </ul>

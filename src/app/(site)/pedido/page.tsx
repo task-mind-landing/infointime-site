@@ -5,18 +5,30 @@ import { IconeCaixa } from "@/components/Icones";
 import { codificarPedido, lerPedido } from "@/lib/links";
 import { montarPedido, resumoPedido, totalPedido } from "@/lib/pedido";
 import { formatarPreco, nomeBonito } from "@/lib/site";
+import { classificar, NOME_PARTE, PARTES_CPU, type Parte } from "@/lib/montador";
 
 // Pagina do link que vai no fim da mensagem do carrinho. Quem abre e a loja (ou o
 // proprio cliente): a lista do pedido com a foto de cada produto. A previa do
 // WhatsApp usa as tags abaixo, com a imagem de /pedido/imagem (todas as fotos).
 
-type Busca = Promise<{ i?: string | string[] }>;
+// Com pc=1 o link veio do montador (/monte-seu-pc): o titulo vira "PC montado no
+// site", cada peca mostra a parte (Processador, Placa-mae...) e "loja" lista as
+// partes que o cliente pediu para a loja indicar.
+type Busca = Promise<{ i?: string | string[]; pc?: string; loja?: string }>;
+
+function lerLoja(v?: string): Parte[] {
+  return (v ?? "").split(",").filter((p): p is Parte => (PARTES_CPU as string[]).includes(p));
+}
 
 export async function generateMetadata({ searchParams }: { searchParams: Busca }): Promise<Metadata> {
-  const linhas = lerPedido((await searchParams).i);
+  const busca = await searchParams;
+  const linhas = lerPedido(busca.i);
   if (!linhas.length) return { title: "Pedido", robots: { index: false } };
   const itens = await montarPedido(linhas);
-  const { titulo, descricao } = resumoPedido(itens);
+  const resumo = resumoPedido(itens);
+  const pc = busca.pc === "1";
+  const titulo = pc ? "PC montado no site da Info In Time" : resumo.titulo;
+  const descricao = resumo.descricao;
   const i = codificarPedido(linhas);
   return {
     title: titulo,
@@ -29,14 +41,17 @@ export async function generateMetadata({ searchParams }: { searchParams: Busca }
       siteName: "Info In Time",
       title: titulo,
       description: descricao,
-      url: `/pedido?i=${i}`,
+      url: `/pedido?i=${i}${pc ? "&pc=1" : ""}`,
       images: [{ url: `/pedido/imagem?i=${i}`, width: 1200, height: 630, type: "image/jpeg", alt: titulo }],
     },
   };
 }
 
 export default async function PaginaPedido({ searchParams }: { searchParams: Busca }) {
-  const linhas = lerPedido((await searchParams).i);
+  const busca = await searchParams;
+  const linhas = lerPedido(busca.i);
+  const pc = busca.pc === "1";
+  const loja = pc ? lerLoja(busca.loja) : [];
   const itens = await montarPedido(linhas);
   const achados = itens.filter((i) => i.produto);
 
@@ -50,11 +65,16 @@ export default async function PaginaPedido({ searchParams }: { searchParams: Bus
     );
   }
 
-  const { titulo } = resumoPedido(itens);
+  const { titulo: tituloPedido } = resumoPedido(itens);
+  const titulo = pc ? "PC montado no site" : tituloPedido;
+  const parteDe = (p: NonNullable<(typeof itens)[number]["produto"]>) => {
+    const peca = pc ? classificar(p) : null;
+    return peca ? NOME_PARTE[peca.parte] : null;
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-6 pb-16">
-      <p className="text-sm text-suave">Pedido montado no site</p>
+      <p className="text-sm text-suave">{pc ? "Monte seu PC Gamer" : "Pedido montado no site"}</p>
       <h1 className="mt-1 text-3xl font-extrabold text-marinho sm:text-4xl">{titulo}</h1>
 
       <ol className="mt-6 divide-y divide-linha rounded-cartao bg-white shadow-suave ring-1 ring-linha/70">
@@ -77,6 +97,7 @@ export default async function PaginaPedido({ searchParams }: { searchParams: Bus
             <div className="min-w-0 flex-1">
               {p ? (
                 <>
+                  {parteDe(p) ? <p className="text-xs font-bold uppercase tracking-wide text-azul">{parteDe(p)}</p> : null}
                   <Link href={`/produtos/${encodeURIComponent(codigo)}`} className="font-semibold text-texto hover:text-azul">
                     {nomeBonito(p.nome)}
                   </Link>
@@ -100,6 +121,12 @@ export default async function PaginaPedido({ searchParams }: { searchParams: Bus
           </li>
         ))}
       </ol>
+
+      {loja.length ? (
+        <p className="mt-4 rounded-cartao bg-amarelo/15 px-4 py-3 text-[15px] text-marinho ring-1 ring-amarelo/60">
+          O cliente pediu para a loja indicar: <b>{loja.map((p) => NOME_PARTE[p].toLowerCase()).join(", ")}</b>.
+        </p>
+      ) : null}
 
       <div className="mt-4 flex items-baseline justify-between px-1">
         <span className="text-suave">Total estimado</span>
