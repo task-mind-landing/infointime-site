@@ -25,6 +25,7 @@ import {
   getDestaques,
   linkWhatsApp,
   slugCategoria,
+  CATEGORIA_USADOS,
 } from "@/lib/site";
 import { escolherLoja, HORARIO, LOJAS } from "@/lib/lojas";
 
@@ -38,12 +39,13 @@ const VANTAGENS = [
 ];
 
 export default async function Home() {
-  const [banners, ssds, destaques, categorias, tintas] = await Promise.all([
+  const [banners, ssds, destaques, categorias, tintas, usados] = await Promise.all([
     getBannersAtivos(),
     produtosPorCodigo(SSDS.map((s) => s.codigo)),
     getDestaques(12),
     getCategorias(),
     buscarProdutos({ categoria: "TINTAS", porPagina: 6 }),
+    buscarProdutos({ categoria: CATEGORIA_USADOS, porPagina: 6 }),
   ]);
   const atalhos = categorias.filter((c) => c.categoria !== "OUTROS").slice(0, 10);
 
@@ -79,6 +81,24 @@ export default async function Home() {
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-6">
                 {destaques.map(({ produto, rotulo }) => (
                   <ProductCard key={produto.codigo} produto={produto} rotulo={rotulo} />
+                ))}
+              </div>
+            </Revelar>
+          </section>
+        )}
+
+        {usados.itens.length > 0 && (
+          <section className="mt-16">
+            <Revelar>
+              <SecaoTitulo
+                titulo="Usados"
+                link={{ href: `/produtos?cat=${slugCategoria(CATEGORIA_USADOS)}`, texto: "Ver todos os usados" }}
+              />
+            </Revelar>
+            <Revelar atraso={0.08}>
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-6">
+                {usados.itens.map((p) => (
+                  <ProductCard key={p.codigo} produto={p} />
                 ))}
               </div>
             </Revelar>

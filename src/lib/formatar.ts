@@ -4,7 +4,7 @@ export function formatarPreco(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-const SIGLAS = new Set(["HD", "SSD", "USB", "HDMI", "VGA", "RGB", "LED", "PC", "TV", "HP", "LG", "DDR3", "DDR4", "DDR5", "SATA", "NVME", "WIFI", "AC", "AX", "PDV", "UPS", "DVI", "LAN", "CAT6", "CAT5E", "GB", "TB", "MB", "W", "V", "A4", "A3", "II"]);
+const SIGLAS = new Set(["HD", "SSD", "USB", "HDMI", "VGA", "RGB", "LED", "PC", "TV", "HP", "LG", "DDR3", "DDR4", "DDR5", "SATA", "NVME", "WIFI", "AC", "AX", "PDV", "UPS", "DVI", "LAN", "CAT6", "CAT5E", "GB", "TB", "MB", "W", "V", "A4", "A3", "II", "III", "SMS", "RAM", "CFTV"]);
 
 // O Shop 9 guarda tudo em caixa alta. No site o nome fica legivel, mas codigos
 // e siglas (L3250, T544, USB, 1TB) continuam em maiusculas.
@@ -31,4 +31,20 @@ export function categoriaBonita(c: string) {
 
 export function slugCategoria(c: string) {
   return encodeURIComponent(c);
+}
+
+// Usados ficam numa tabela propria do site (it_site_usados) e chegam no catalogo
+// sempre com esta categoria.
+export const CATEGORIA_USADOS = "USADOS";
+
+export function ehUsado(p: { categoria?: string | null }) {
+  return p.categoria === CATEGORIA_USADOS;
+}
+
+/** "10x de R$ 99,00", ou null quando o produto nao tem parcelamento cadastrado. */
+export function textoParcelas(p: { parcelas?: number | null; valor_parcela?: number | string | null }) {
+  const n = Number(p.parcelas);
+  const v = Number(p.valor_parcela);
+  if (!n || n < 2 || !v) return null;
+  return `${n}x de ${formatarPreco(v)}`;
 }

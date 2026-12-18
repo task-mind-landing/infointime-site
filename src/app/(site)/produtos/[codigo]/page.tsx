@@ -10,7 +10,9 @@ import { linkProduto } from "@/lib/links";
 import {
   buscarProdutos,
   categoriaBonita,
+  ehUsado,
   formatarPreco,
+  textoParcelas,
   getProduto,
   nomeBonito,
   slugCategoria,
@@ -25,7 +27,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const p = await getProduto(decodeURIComponent(codigo));
   if (!p) return { title: "Produto indisponível" };
   const nome = nomeBonito(p.nome);
-  const descricao = `${nome} por ${formatarPreco(Number(p.preco))} na Info In Time.`;
+  const parc = textoParcelas(p);
+  const descricao = `${ehUsado(p) ? "Usado: " : ""}${nome} por ${formatarPreco(Number(p.preco))}${parc ? ` ou ${parc}` : ""} na Info In Time.`;
   // Estas tags montam a previa (foto + nome + preco) quando o link do produto
   // vai numa conversa do WhatsApp. O openGraph da pagina substitui o do layout
   // inteiro, entao locale/siteName/title precisam vir aqui de novo.
@@ -52,6 +55,8 @@ export default async function PaginaProduto({ params }: { params: Params }) {
   if (!p) notFound();
 
   const nome = nomeBonito(p.nome);
+  const usado = ehUsado(p);
+  const parcelas = textoParcelas(p);
   const relacionados = (await buscarProdutos({ categoria: p.categoria, porPagina: 7 })).itens
     .filter((x) => x.codigo !== p.codigo)
     .slice(0, 6);
@@ -59,7 +64,7 @@ export default async function PaginaProduto({ params }: { params: Params }) {
   // O wa.me so aceita texto, nao da para anexar a foto. Com o link do produto na
   // mensagem, o WhatsApp mostra a previa com a foto (tags openGraph acima) e a
   // loja ainda pode tocar no link para ver o produto.
-  const msg = `Olá! Tenho interesse no produto ${p.nome} (cód. ${p.codigo}) que vi no site:\n${linkProduto(p.codigo)}`;
+  const msg = `Olá! Tenho interesse no produto${usado ? " usado" : ""} ${p.nome} (cód. ${p.codigo}) que vi no site:\n${linkProduto(p.codigo)}`;
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-6">
@@ -97,8 +102,19 @@ export default async function PaginaProduto({ params }: { params: Params }) {
             {p.marca ? `${nomeBonito(p.marca)} · ` : ""}Código {p.codigo}
           </p>
           <h1 className="mt-2 text-3xl font-extrabold text-marinho sm:text-4xl">{nome}</h1>
+          {usado ? (
+            <span className="chip chip--sm mt-4 w-fit bg-amarelo font-bold text-marinho">Produto usado</span>
+          ) : null}
           <p className="mt-6 text-5xl font-extrabold estreito text-marinho">{formatarPreco(Number(p.preco))}</p>
-          <p className="mt-1 text-sm text-suave">Em estoque. Preço sujeito a alteração, confirme pelo WhatsApp.</p>
+          {parcelas ? <p className="mt-1 text-lg font-semibold text-texto">ou {parcelas}</p> : null}
+          <p className="mt-1 text-sm text-suave">
+            {usado
+              ? "Unidade única. Dúvidas sobre o estado do produto? Fale com a gente pelo WhatsApp."
+              : "Em estoque. Preço sujeito a alteração, confirme pelo WhatsApp."}
+          </p>
+          {p.descricao ? (
+            <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-texto">{p.descricao}</p>
+          ) : null}
 
           {/* Dois caminhos: juntar com outros produtos no carrinho, ou pedir so este agora. */}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

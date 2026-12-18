@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { getCategorias, getConteudo, categoriaBonita, slugCategoria } from "@/lib/site";
+import { getCategorias, getConteudo, categoriaBonita, slugCategoria, CATEGORIA_USADOS } from "@/lib/site";
 import { escolherLoja } from "@/lib/lojas";
 import { IconeBusca, IconeWhatsApp } from "./Icones";
 import MenuMobile from "./MenuMobile";
@@ -27,7 +27,11 @@ export default async function Header() {
       cat: c.categoria,
       label: categoriaBonita(c.categoria),
     }))
-    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }));
+    // Usados fica fixo na frente (getCategorias ja traz ela no topo da lista).
+    .sort((a, b) =>
+      Number(b.cat === CATEGORIA_USADOS) - Number(a.cat === CATEGORIA_USADOS) ||
+      a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }),
+    );
 
   return (
     <header className="sticky top-0 z-40">
