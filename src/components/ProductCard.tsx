@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { type Produto, formatarPreco, nomeBonito, categoriaBonita } from "@/lib/site";
+import { type Produto, formatarPreco, nomeBonito, categoriaBonita, ehUsado, textoParcelas } from "@/lib/site";
 import { IconeCaixa } from "./Icones";
 import BotaoAdicionar from "./carrinho/BotaoAdicionar";
 
@@ -15,6 +15,9 @@ export default function ProductCard({
   prioridade?: boolean;
 }) {
   const nome = nomeBonito(produto.nome);
+  const usado = ehUsado(produto);
+  const parcelas = textoParcelas(produto);
+  const selo = rotulo || (usado ? "Usado" : null);
   const [reais, centavos] = formatarPreco(Number(produto.preco)).replace("R$", "").trim().split(",");
   // O botao Adicionar fica fora do link (botao dentro de link nao e HTML valido e
   // o toque nele abriria o produto). O link cobre foto, nome e preco.
@@ -25,8 +28,8 @@ export default function ProductCard({
         data-metrica={`produto:${nome}`}
         className="flex flex-1 flex-col"
       >
-      {rotulo ? (
-        <span className="chip chip--sm absolute left-3 top-3 z-10 bg-amarelo font-bold text-marinho shadow-sm">{rotulo}</span>
+      {selo ? (
+        <span className="chip chip--sm absolute left-3 top-3 z-10 bg-amarelo font-bold text-marinho shadow-sm">{selo}</span>
       ) : null}
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#ffffff_0%,#f1f5fb_100%)] p-5">
         {produto.foto_url ? (
@@ -52,12 +55,13 @@ export default function ProductCard({
         <h3 className="mt-1 line-clamp-2 min-h-[2.6em] text-[15px] font-medium leading-snug text-texto" style={{ fontStretch: "100%", letterSpacing: 0 }}>
           {nome}
         </h3>
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+        <div className="mt-auto pt-3">
           <p className="font-extrabold leading-none text-marinho estreito">
             <span className="mr-0.5 align-top text-sm">R$</span>
             <span className="text-[28px]">{reais}</span>
             <span className="align-top text-sm">,{centavos}</span>
           </p>
+          {parcelas ? <p className="mt-1 text-[13px] text-suave">ou {parcelas}</p> : null}
         </div>
       </div>
       </Link>

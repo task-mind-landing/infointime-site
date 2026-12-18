@@ -191,6 +191,7 @@ export const IconeCartao = ({ className = "size-6" }: P) => (
 // Icone de cada categoria do Shop 9, pelo nome. O que nao casar usa a caixa.
 export function iconeCategoria(c: string) {
   const n = c.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  if (/usado/.test(n)) return IconeSelo;
   if (/tinta|refil|cartucho|insumo/.test(n)) return IconeGota;
   if (/toner|impressora|papel|bobina/.test(n)) return IconeImpressora;
   if (/cabo|adaptador|extensao|hub|carregador|fonte/.test(n)) return IconeCabo;

@@ -1,5 +1,6 @@
 import "server-only";
 import { rpc, select, TAG_CATALOGO, TAG_SITE } from "./db";
+import { CATEGORIA_USADOS } from "./formatar";
 
 export type Produto = {
   codigo: string;
@@ -9,6 +10,10 @@ export type Produto = {
   categoria: string;
   foto_url: string | null;
   total: number;
+  /** So os usados (it_site_usados) tem estes tres; no Shop 9 vem null. */
+  descricao?: string | null;
+  parcelas?: number | null;
+  valor_parcela?: number | string | null;
 };
 
 export type Banner = {
@@ -243,7 +248,8 @@ export async function catalogoCompleto(): Promise<{ itens: Produto[]; erro?: boo
       { p_busca: null, p_categoria: null, p_limite: 3000, p_offset: 0, p_codigos: null, p_ordem: "relevancia" },
       CACHE_CATALOGO,
     );
-    return { itens };
+    // Usado nao entra no montador: e unidade unica, sem garantia de peca nova.
+    return { itens: itens.filter((p) => p.categoria !== CATEGORIA_USADOS) };
   } catch (e) {
     console.error(e);
     return { itens: [], erro: true };
@@ -255,9 +261,11 @@ export async function getProduto(codigo: string): Promise<Produto | null> {
   return r[0] ?? null;
 }
 
+// Usados sempre em primeiro: sao poucos itens e sumiriam das listas por contagem.
 export async function getCategorias(): Promise<{ categoria: string; n: number }[]> {
   try {
-    return await rpc<{ categoria: string; n: number }[]>("it_site_categorias", {}, CACHE_CATALOGO);
+    const cats = await rpc<{ categoria: string; n: number }[]>("it_site_categorias", {}, CACHE_CATALOGO);
+    return [...cats.filter((c) => c.categoria === CATEGORIA_USADOS), ...cats.filter((c) => c.categoria !== CATEGORIA_USADOS)];
   } catch {
     return [];
   }
@@ -287,7 +295,7 @@ export async function getDestaques(limite = 12): Promise<{ produto: Produto; rot
 
 // ---- formatacao (em lib/formatar.ts, que o navegador tambem usa) ----
 
-export { formatarPreco, nomeBonito, categoriaBonita, slugCategoria } from "./formatar";
+export { formatarPreco, nomeBonito, categoriaBonita, slugCategoria, CATEGORIA_USADOS, ehUsado, textoParcelas } from "./formatar";
 
 export function linkWhatsApp(numero: string, texto: string) {
   const n = numero.replace(/\D/g, "");
